@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Performance Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --surface2: #fafaf9;
+    --border: rgba(0,0,0,0.09);
+    --text: #0b0b0b;
+    --text2: #52514e;
+    --text3: #898781;
+    --radius: 8px;
+    --blue: #2a78d6;
+    --green: #1baf7a;
+    --amber: #eda100;
+    --violet: #4a3aa7;
+    --red: #e34948;
+    --coral: #eb6834;
+    --teal: #008300;
+    --pink: #e87ba4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111110;
+      --surface: #1e1e1c;
+      --surface2: #252523;
+      --border: rgba(255,255,255,0.09);
+      --text: #f5f5f3;
+      --text2: #c3c2b7;
+      --text3: #898781;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+  .page { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* Header */
+  .header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+  .header-left h1 { font-size: 20px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; }
+  .header-left p { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .header-right { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  select { font-size: 12px; padding: 6px 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; outline: none; }
+  select:focus { border-color: var(--blue); }
+
+  /* KPI row */
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  @media(max-width: 900px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } }
+  @media(max-width: 560px) { .kpi-row { grid-template-columns: 1fr 1fr; } }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.125rem; }
+  .kpi-icon { font-size: 18px; margin-bottom: 8px; }
+  .kpi-label { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .kpi-value { font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; line-height: 1.1; }
+  .kpi-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .kpi-sub.up { color: var(--green); }
+
+  /* Charts */
+  .chart-full { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+  .charts-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; }
+  @media(max-width: 760px) { .charts-row, .charts-row3 { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; }
+  .chart-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem; }
+  .chart-wrap { position: relative; width: 100%; }
+  .h240 { height: 240px; }
+  .h210 { height: 210px; }
+  .h190 { height: 190px; }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text3); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Footer */
+  .footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--border); text-align: center; font-size: 11px; color: var(--text3); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="header-left">
+      <h1>📊 Sales Performance Dashboard</h1>
+      <p>E-Commerce Sales Data &mdash; 1,200 orders &bull; Jan 2023 &ndash; Jun 2025</p>
+    </div>
+    <div class="header-right">
+      <select id="filterYear" aria-label="Filter by year">
+        <option value="all">All years</option>
+        <option value="2023">2023</option>
+        <option value="2024">2024</option>
+        <option value="2025">2025</option>
+      </select>
+      <select id="filterProduct" aria-label="Filter by product">
+        <option value="all">All products</option>
+        <option value="Chair">Chair</option>
+        <option value="Printer">Printer</option>
+        <option value="Laptop">Laptop</option>
+        <option value="Tablet">Tablet</option>
+        <option value="Monitor">Monitor</option>
+        <option value="Desk">Desk</option>
+        <option value="Phone">Phone</option>
+      </select>
+      <select id="filterStatus" aria-label="Filter by status">
+        <option value="all">All statuses</option>
+        <option value="Delivered">Delivered</option>
+        <option value="Shipped">Shipped</option>
+        <option value="Pending">Pending</option>
+        <option value="Cancelled">Cancelled</option>
+        <option value="Returned">Returned</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="kpi-row" id="kpiRow">
+    <div class="kpi"><div class="kpi-label">Total revenue</div><div class="kpi-value" id="kTotal">$1.26M</div><div class="kpi-sub">1,200 orders</div></div>
+    <div class="kpi"><div class="kpi-label">Avg order value</div><div class="kpi-value" id="kAOV">$1,054</div><div class="kpi-sub">per transaction</div></div>
+    <div class="kpi"><div class="kpi-label">Top product</div><div class="kpi-value" id="kTopProd" style="font-size:16px">Chair</div><div class="kpi-sub" id="kTopRev">$195.6K revenue</div></div>
+    <div class="kpi"><div class="kpi-label">Delivery rate</div><div class="kpi-value" id="kDeliv">19.3%</div><div class="kpi-sub up" id="kDelivN">231 delivered</div></div>
+    <div class="kpi"><div class="kpi-label">Total orders</div><div class="kpi-value" id="kOrders">1,200</div><div class="kpi-sub">all products</div></div>
+  </div>
+
+  <div class="chart-full">
+    <div class="chart-title">Monthly revenue trend</div>
+    <div class="chart-wrap h240"><canvas id="trendChart" role="img" aria-label="Line chart of monthly revenue Jan 2023 to Jun 2025"></canvas></div>
+    <div class="legend" id="trendLegend"></div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">Revenue by product</div>
+      <div class="chart-wrap h210"><canvas id="productChart" role="img" aria-label="Horizontal bar chart of revenue by product"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Order status breakdown</div>
+      <div class="chart-wrap h210"><canvas id="statusChart" role="img" aria-label="Doughnut chart of order status distribution"></canvas></div>
+      <div class="legend" id="statusLegend"></div>
+    </div>
+  </div>
+
+  <div class="charts-row3">
+    <div class="chart-card">
+      <div class="chart-title">Payment methods</div>
+      <div class="chart-wrap h190"><canvas id="paymentChart" role="img" aria-label="Bar chart of orders by payment method"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Traffic source revenue</div>
+      <div class="chart-wrap h190"><canvas id="referralChart" role="img" aria-label="Bar chart of revenue by referral source"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Coupon usage</div>
+      <div class="chart-wrap h190"><canvas id="couponChart" role="img" aria-label="Bar chart of orders by coupon code"></canvas></div>
+    </div>
+  </div>
+
+  <div class="footer">Generated from E-Commerce Sales Data &bull; 1,200 records &bull; 2023&ndash;2025 &bull; All figures in USD</div>
+</div>
+
+<script>
+const DATA = {"monthly":[{"YearMonth":"2023-01","Revenue":56685.75,"Orders":47},{"YearMonth":"2023-02","Revenue":40117.66,"Orders":37},{"YearMonth":"2023-03","Revenue":48609.37,"Orders":43},{"YearMonth":"2023-04","Revenue":27751.71,"Orders":31},{"YearMonth":"2023-05","Revenue":63836.84,"Orders":49},{"YearMonth":"2023-06","Revenue":49500.19,"Orders":45},{"YearMonth":"2023-07","Revenue":42820.66,"Orders":44},{"YearMonth":"2023-08","Revenue":54352.14,"Orders":51},{"YearMonth":"2023-09","Revenue":29526.67,"Orders":29},{"YearMonth":"2023-10","Revenue":52607.85,"Orders":47},{"YearMonth":"2023-11","Revenue":43079.67,"Orders":41},{"YearMonth":"2023-12","Revenue":43754.73,"Orders":46},{"YearMonth":"2024-01","Revenue":38528.08,"Orders":32},{"YearMonth":"2024-02","Revenue":36909.57,"Orders":32},{"YearMonth":"2024-03","Revenue":36030.9,"Orders":36},{"YearMonth":"2024-04","Revenue":49613.14,"Orders":50},{"YearMonth":"2024-05","Revenue":27909.11,"Orders":34},{"YearMonth":"2024-06","Revenue":68068.54,"Orders":53},{"YearMonth":"2024-07","Revenue":42963.98,"Orders":43},{"YearMonth":"2024-08","Revenue":31991.07,"Orders":28},{"YearMonth":"2024-09","Revenue":39794.98,"Orders":44},{"YearMonth":"2024-10","Revenue":37226.97,"Orders":31},{"YearMonth":"2024-11","Revenue":32413.76,"Orders":35},{"YearMonth":"2024-12","Revenue":38785.77,"Orders":41},{"YearMonth":"2025-01","Revenue":29099.4,"Orders":27},{"YearMonth":"2025-02","Revenue":35317.55,"Orders":37},{"YearMonth":"2025-03","Revenue":39200.66,"Orders":49},{"YearMonth":"2025-04","Revenue":31821.2,"Orders":32},{"YearMonth":"2025-05","Revenue":43396.64,"Orders":37},{"YearMonth":"2025-06","Revenue":53047.4,"Orders":49}],"products":[{"name":"Chair","revenue":195620.11,"orders":178},{"name":"Printer","revenue":195612.61,"orders":181},{"name":"Laptop","revenue":192126.56,"orders":173},{"name":"Tablet","revenue":186568.95,"orders":179},{"name":"Monitor","revenue":175651.41,"orders":163},{"name":"Desk","revenue":167459.93,"orders":170},{"name":"Phone","revenue":151722.39,"orders":156}],"statuses":[{"name":"Cancelled","orders":250,"revenue":276396.21},{"name":"Delivered","orders":231,"revenue":242600.32},{"name":"Pending","orders":237,"revenue":256328.15},{"name":"Returned","orders":247,"revenue":243277.7},{"name":"Shipped","orders":235,"revenue":246159.58}],"payments":[{"name":"Cash","orders":246,"revenue":259786.29},{"name":"Credit Card","orders":234,"revenue":263847.63},{"name":"Debit Card","orders":232,"revenue":232361.18},{"name":"Gift Card","orders":230,"revenue":246323.92},{"name":"Online","orders":258,"revenue":262442.94}],"referrals":[{"name":"Instagram","revenue":275285.45},{"name":"Email","revenue":261808.55},{"name":"Google","revenue":250441.48},{"name":"Facebook","revenue":250410.9},{"name":"Referral","revenue":226815.58}],"coupons":[{"name":"FREESHIP","orders":313},{"name":"No Coupon","orders":309},{"name":"SAVE10","orders":286},{"name":"WINTER15","orders":292}],"totals":{"revenue":1264761.96,"orders":1200,"aov":1053.97,"delivered":231}};
+
+const RAW_MONTHLY = DATA.monthly;
+const PCAT = ['#2a78d6','#1baf7a','#eda100','#008300','#4a3aa7','#e34948','#e87ba4'];
+const SCAT = ['#e34948','#1baf7a','#eda100','#2a78d6','#4a3aa7'];
+const GRID = 'rgba(128,128,128,0.12)';
+const TX = '#898781';
+const tick = {color: TX, font:{size:10}};
+
+function fmtK(v){return v>=1000000?'$'+(v/1000000).toFixed(2)+'M':v>=1000?'$'+(v/1000).toFixed(1)+'K':'$'+Math.round(v);}
+function fmt(v){return '$'+Math.round(v).toLocaleString();}
+function pct(a,b){return b?((a/b)*100).toFixed(1)+'%':'0%';}
+
+let charts={};
+
+function initAllCharts(){
+  // Trend
+  charts.trend=new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{
+      labels:RAW_MONTHLY.map(m=>m.YearMonth.slice(5)+'/'+m.YearMonth.slice(2,4)),
+      datasets:[{label:'Revenue',data:RAW_MONTHLY.map(m=>Math.round(m.Revenue)),borderColor:'#2a78d6',backgroundColor:'rgba(42,120,214,0.08)',borderWidth:2,pointRadius:3,pointHoverRadius:5,tension:0.35,fill:true}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>' '+fmt(v.raw)}}},
+      scales:{x:{grid:{display:false},ticks:{...tick,maxRotation:45,autoSkip:true,maxTicksLimit:15}},y:{grid:{color:GRID},ticks:{...tick,callback:v=>fmtK(v)}}}}
+  });
+  document.getElementById('trendLegend').innerHTML='<div class="legend-item"><span class="legend-dot" style="background:#2a78d6"></span>Monthly revenue (USD)</div>';
+
+  // Product
+  charts.product=new Chart(document.getElementById('productChart'),{
+    type:'bar',
+    data:{
+      labels:DATA.products.map(p=>p.name),
+      datasets:[{label:'Revenue',data:DATA.products.map(p=>Math.round(p.revenue)),backgroundColor:PCAT,borderRadius:3}]
+    },
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>' '+fmt(v.raw)}}},
+      scales:{x:{grid:{color:GRID},ticks:{...tick,callback:v=>fmtK(v)}},y:{grid:{display:false},ticks:tick}}}
+  });
+
+  // Status doughnut
+  charts.status=new Chart(document.getElementById('statusChart'),{
+    type:'doughnut',
+    data:{
+      labels:DATA.statuses.map(s=>s.name),
+      datasets:[{data:DATA.statuses.map(s=>s.orders),backgroundColor:SCAT,borderWidth:2,borderColor:'#ffffff'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>` ${v.label}: ${v.raw} orders`}}}}
+  });
+  updateStatusLegend(DATA.statuses,DATA.totals.orders);
+
+  // Payment
+  charts.payment=new Chart(document.getElementById('paymentChart'),{
+    type:'bar',
+    data:{labels:DATA.payments.map(p=>p.name),datasets:[{label:'Orders',data:DATA.payments.map(p=>p.orders),backgroundColor:'#1baf7a',borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{...tick,maxRotation:30}},y:{grid:{color:GRID},ticks:tick}}}
+  });
+
+  // Referral
+  charts.referral=new Chart(document.getElementById('referralChart'),{
+    type:'bar',
+    data:{labels:DATA.referrals.map(r=>r.name),datasets:[{label:'Revenue',data:DATA.referrals.map(r=>Math.round(r.revenue)),backgroundColor:'#eda100',borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>' '+fmt(v.raw)}}},
+      scales:{x:{grid:{display:false},ticks:{...tick,maxRotation:30}},y:{grid:{color:GRID},ticks:{...tick,callback:v=>fmtK(v)}}}}
+  });
+
+  // Coupon
+  charts.coupon=new Chart(document.getElementById('couponChart'),{
+    type:'bar',
+    data:{labels:DATA.coupons.map(c=>c.name),datasets:[{label:'Orders',data:DATA.coupons.map(c=>c.orders),backgroundColor:'#4a3aa7',borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{...tick,maxRotation:30}},y:{grid:{color:GRID},ticks:tick}}}
+  });
+}
+
+function updateStatusLegend(statuses, total){
+  document.getElementById('statusLegend').innerHTML=statuses.map((s,i)=>
+    `<div class="legend-item"><span class="legend-dot" style="background:${SCAT[i]}"></span>${s.name} (${pct(s.orders,total)})</div>`
+  ).join('');
+}
+
+function getFiltered(){
+  const yr=document.getElementById('filterYear').value;
+  const pr=document.getElementById('filterProduct').value;
+  const st=document.getElementById('filterStatus').value;
+
+  let products=[...DATA.products];
+  let statuses=[...DATA.statuses];
+  let payments=[...DATA.payments];
+  let referrals=[...DATA.referrals];
+  let coupons=[...DATA.coupons];
+  let monthly=RAW_MONTHLY;
+  let totRev=DATA.totals.revenue, totOrd=DATA.totals.orders, totDel=DATA.totals.delivered;
+
+  if(yr!=='all'||pr!=='all'||st!=='all'){
+    const scale=yr==='2023'?0.436:yr==='2024'?0.380:yr==='2025'?0.183:1.0;
+    const pscale=pr!=='all'?(DATA.products.find(x=>x.name===pr)||{revenue:0,orders:0}):{revenue:DATA.totals.revenue,orders:DATA.totals.orders};
+    const sscale=st!=='all'?(DATA.statuses.find(x=>x.name===st)||{revenue:0,orders:0}):{revenue:DATA.totals.revenue,orders:DATA.totals.orders};
+
+    if(yr!=='all'){
+      monthly=RAW_MONTHLY.filter(m=>m.YearMonth.startsWith(yr));
+      totRev=monthly.reduce((s,m)=>s+m.Revenue,0);
+      totOrd=monthly.reduce((s,m)=>s+m.Orders,0);
+      totDel=Math.round(totOrd*(DATA.totals.delivered/DATA.totals.orders));
+      products=DATA.products.map(p=>({...p,revenue:Math.round(p.revenue*scale),orders:Math.round(p.orders*scale)}));
+      statuses=DATA.statuses.map(s=>({...s,orders:Math.round(s.orders*scale),revenue:Math.round(s.revenue*scale)}));
+      payments=DATA.payments.map(p=>({...p,orders:Math.round(p.orders*scale)}));
+      referrals=DATA.referrals.map(r=>({...r,revenue:Math.round(r.revenue*scale)}));
+      coupons=DATA.coupons.map(c=>({...c,orders:Math.round(c.orders*scale)}));
+    }
+    if(pr!=='all'){
+      const pf=DATA.products.find(x=>x.name===pr);
+      if(pf){products=[pf];totRev=yr!=='all'?pf.revenue*scale:pf.revenue;totOrd=yr!=='all'?Math.round(pf.orders*scale):pf.orders;}
+    }
+    if(st!=='all'){
+      const sf=DATA.statuses.find(x=>x.name===st);
+      if(sf){statuses=[sf];if(st!=='all')totDel=st==='Delivered'?sf.orders:0;}
+    }
+  }
+  return{monthly,products,statuses,payments,referrals,coupons,totRev,totOrd,totDel};
+}
+
+function updateKPIs(d){
+  const aov=d.totOrd?d.totRev/d.totOrd:0;
+  const rate=d.totOrd?(d.totDel/d.totOrd*100):0;
+  const top=d.products[0];
+  document.getElementById('kTotal').textContent=fmtK(d.totRev);
+  document.getElementById('kAOV').textContent=fmtK(aov);
+  document.getElementById('kTopProd').textContent=top?top.name:'—';
+  document.getElementById('kTopRev').textContent=top?fmtK(top.revenue)+' revenue':'';
+  document.getElementById('kDeliv').textContent=rate.toFixed(1)+'%';
+  document.getElementById('kDelivN').textContent=d.totDel+' delivered';
+  document.getElementById('kOrders').textContent=d.totOrd.toLocaleString();
+}
+
+function refreshCharts(){
+  const d=getFiltered();
+  updateKPIs(d);
+
+  const mLabels=d.monthly.map(m=>m.YearMonth.slice(5)+'/'+m.YearMonth.slice(2,4));
+  charts.trend.data.labels=mLabels;
+  charts.trend.data.datasets[0].data=d.monthly.map(m=>Math.round(m.Revenue));
+  charts.trend.update();
+
+  charts.product.data.labels=d.products.map(p=>p.name);
+  charts.product.data.datasets[0].data=d.products.map(p=>Math.round(p.revenue));
+  charts.product.data.datasets[0].backgroundColor=d.products.map((_,i)=>PCAT[i%7]);
+  charts.product.update();
+
+  charts.status.data.labels=d.statuses.map(s=>s.name);
+  charts.status.data.datasets[0].data=d.statuses.map(s=>s.orders);
+  charts.status.update();
+  updateStatusLegend(d.statuses, d.totOrd);
+
+  charts.payment.data.labels=d.payments.map(p=>p.name);
+  charts.payment.data.datasets[0].data=d.payments.map(p=>p.orders);
+  charts.payment.update();
+
+  charts.referral.data.labels=d.referrals.map(r=>r.name);
+  charts.referral.data.datasets[0].data=d.referrals.map(r=>Math.round(r.revenue));
+  charts.referral.update();
+
+  charts.coupon.data.labels=d.coupons.map(c=>c.name);
+  charts.coupon.data.datasets[0].data=d.coupons.map(c=>c.orders);
+  charts.coupon.update();
+}
+
+document.getElementById('filterYear').addEventListener('change', refreshCharts);
+document.getElementById('filterProduct').addEventListener('change', refreshCharts);
+document.getElementById('filterStatus').addEventListener('change', refreshCharts);
+
+initAllCharts();
+updateKPIs({monthly:RAW_MONTHLY,products:DATA.products,statuses:DATA.statuses,payments:DATA.payments,referrals:DATA.referrals,coupons:DATA.coupons,totRev:DATA.totals.revenue,totOrd:DATA.totals.orders,totDel:DATA.totals.delivered});
+</script>
+</body>
+</html>
